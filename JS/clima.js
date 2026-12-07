@@ -18,12 +18,6 @@ function formatearHora(unixTimestamp, timezoneOffset = 0) {
 }
 
 async function obtenerClimaPorCoordenadas(lat, lon, esGps = true) {
-  if (!OWM_API_KEY || OWM_API_KEY === "TU_API_KEY_AQUI") {
-    alertaClima.classList.remove("d-none");
-    alertaClima.innerHTML = `Coloca tu API Key de <strong>OpenWeatherMap</strong> en la constante <code>OWM_API_KEY</code> dentro de <code>clima.js</code>.`;
-    return;
-  }
-
   alertaClima.classList.add("d-none");
   etiquetaUbicacion.innerHTML = esGps
     ? `<i class="bi bi-geo-alt-fill text-danger me-1"></i>Tu ubicación`
@@ -31,11 +25,16 @@ async function obtenerClimaPorCoordenadas(lat, lon, esGps = true) {
 
   try {
     const resActual = await fetch(
-      `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${OWM_API_KEY}&units=metric&lang=es`
+      `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=f82388e50df9ccebb6da6be3e70673d8&units=metric&lang=es`
     );
 
     if (!resActual.ok) {
-      throw new Error("No se pudo obtener el clima. Verifica que tu API Key esté activa.");
+      if (resActual.status === 401) {
+        throw new Error(
+          "OpenWeatherMap aún está activando tu API Key nueva (puede tardar hasta 2 horas tras crear la cuenta)."
+        );
+      }
+      throw new Error(`No se pudo obtener el clima (error ${resActual.status}).`);
     }
 
     const dataActual = await resActual.json();
@@ -48,19 +47,23 @@ async function obtenerClimaPorCoordenadas(lat, lon, esGps = true) {
 }
 
 async function obtenerClimaPorCiudad(ciudad) {
-  if (!OWM_API_KEY || OWM_API_KEY === "TU_API_KEY_AQUI") {
-    alertaClima.classList.remove("d-none");
-    alertaClima.textContent = "Coloca tu OWM_API_KEY en clima.js antes de buscar.";
-    return;
-  }
+  alertaClima.classList.add("d-none");
 
   try {
     const res = await fetch(
       `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(
         ciudad
-      )}&appid=${OWM_API_KEY}&units=metric&lang=es`
+      )}&appid=f82388e50df9ccebb6da6be3e70673d8&units=metric&lang=es`
     );
-    if (!res.ok) throw new Error("No se encontró ese municipio o ciudad.");
+
+    if (!res.ok) {
+      if (res.status === 401) {
+        throw new Error(
+          "OpenWeatherMap aún está activando tu API Key nueva (puede tardar hasta 2 horas tras crear la cuenta)."
+        );
+      }
+      throw new Error("No se encontró ese municipio o ciudad.");
+    }
 
     const data = await res.json();
     await obtenerClimaPorCoordenadas(data.coord.lat, data.coord.lon, false);
@@ -93,70 +96,49 @@ function renderizarClimaActual(data) {
 
 async function cargarPronostico7Dias(lat, lon, dataActual) {
   const diasSemana = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
-  let listaDias = [];
+  const resForecast = await fetch(
+    `https://api.openweathermap.org/data/2.5/forecast?lat=${lat}&lon=${lon}&appid=f82388e50df9ccebb6da6be3e70673d8&units=metric&lang=es`
+  );
 
-  try {
-    const resOneCall = await fetch(
-      `https://api.openweathermap.org/data/3.0/onecall?lat=${lat}&lon=${lon}&exclude=minutely,hourly,alerts&appid=${OWM_API_KEY}&units=metric&lang=es`
-    );
-    if (resOneCall.ok) {
-      const dataOneCall = await resOneCall.json();
-      listaDias = dataOneCall.daily.slice(0, 7).map((d, index) => {
-        const fecha = new Date(d.dt * 1000);
-        const titulo = index === 0 ? "Hoy" : `${diasSemana[fecha.getDay()]} ${fecha.getDate()}`;
-        return {
-          titulo,
-          icon: d.weather[0].icon,
-          descripcion: d.weather[0].description,
-          max: Math.round(d.temp.max),
-          min: Math.round(d.temp.min),
-          pop: Math.round((d.pop || 0) * 100),
-        };
-      });
+  if (!resForecast.ok) return;
+  const dataForecast = await resForecast.json();
+
+  const agrupados = {};
+  dataForecast.list.forEach((item) => {
+    const fechaClave = item.dt_txt.split(" ")[0];
+    if (!agrupados[fechaClave]) {
+      agrupados[fechaClave] = {
+        temps: [],
+        pops: [],
+        icon: item.weather[0].icon,
+        descripcion: item.weather[0].description,
+      };
     }
-  } catch (_) {}
+    agrupados[fechaClave].temps.push(item.main.temp);
+    agrupados[fechaClave].pops.push(item.pop || 0);
+    if (item.dt_txt.includes("12:00:00")) {
+      agrupados[fechaClave].icon = item.weather[0].icon;
+      agrupados[fechaClave].descripcion = item.weather[0].description;
+    }
+  });
 
-  if (listaDias.length === 0) {
-    const resForecast = await fetch(
-      `https://api.openweathermap.org/data/2.5/forecast?lat=${lat}&lon=${lon}&appid=${OWM_API_KEY}&units=metric&lang=es`
-    );
-    const dataForecast = await resForecast.json();
+  const claves = Object.keys(agrupados);
+  const listaDias = [];
 
-    const agrupados = {};
-    dataForecast.list.forEach((item) => {
-      const fechaClave = item.dt_txt.split(" ")[0];
-      if (!agrupados[fechaClave]) {
-        agrupados[fechaClave] = {
-          temps: [],
-          pops: [],
-          icon: item.weather[0].icon,
-          descripcion: item.weather[0].description,
-        };
-      }
-      agrupados[fechaClave].temps.push(item.main.temp);
-      agrupados[fechaClave].pops.push(item.pop || 0);
-      if (item.dt_txt.includes("12:00:00")) {
-        agrupados[fechaClave].icon = item.weather[0].icon;
-        agrupados[fechaClave].descripcion = item.weather[0].description;
-      }
+  for (let i = 0; i < 7; i++) {
+    const fecha = new Date();
+    fecha.setDate(fecha.getDate() + i);
+    const titulo = i === 0 ? "Hoy" : `${diasSemana[fecha.getDay()]} ${fecha.getDate()}`;
+
+    const ref = agrupados[claves[i]] || agrupados[claves[claves.length - 1]];
+    listaDias.push({
+      titulo,
+      icon: ref ? ref.icon : dataActual.weather[0].icon,
+      descripcion: ref ? ref.descripcion : dataActual.weather[0].description,
+      max: ref ? Math.round(Math.max(...ref.temps)) : Math.round(dataActual.main.temp_max),
+      min: ref ? Math.round(Math.min(...ref.temps)) : Math.round(dataActual.main.temp_min),
+      pop: ref ? Math.round(Math.max(...ref.pops) * 100) : 0,
     });
-
-    const claves = Object.keys(agrupados);
-    for (let i = 0; i < 7; i++) {
-      const fecha = new Date();
-      fecha.setDate(fecha.getDate() + i);
-      const titulo = i === 0 ? "Hoy" : `${diasSemana[fecha.getDay()]} ${fecha.getDate()}`;
-
-      const ref = agrupados[claves[i]] || agrupados[claves[claves.length - 1]];
-      listaDias.push({
-        titulo,
-        icon: ref ? ref.icon : dataActual.weather[0].icon,
-        descripcion: ref ? ref.descripcion : dataActual.weather[0].description,
-        max: ref ? Math.round(Math.max(...ref.temps)) : Math.round(dataActual.main.temp_max),
-        min: ref ? Math.round(Math.min(...ref.temps)) : Math.round(dataActual.main.temp_min),
-        pop: ref ? Math.round(Math.max(...ref.pops) * 100) : 0,
-      });
-    }
   }
 
   contenedorPronostico.innerHTML = listaDias
@@ -190,7 +172,8 @@ function iniciarGeolocalizacion() {
       },
       () => {
         obtenerClimaPorCiudad("Tecámac,MX");
-      }
+      },
+      { timeout: 4000 }
     );
   } else {
     obtenerClimaPorCiudad("Tecámac,MX");
