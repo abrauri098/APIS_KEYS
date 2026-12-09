@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-bs-theme="dark">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -7,107 +7,116 @@
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
 </head>
-<body class="bg-light">
+<body style="background-color: #202124; color: #e8eaed;">
 
     <nav class="navbar navbar-dark bg-primary shadow-sm sticky-top">
     <div class="container">
-    <a class="navbar-brand fw-semibold d-flex align-items-center gap-2" href="index.html">
+        <a class="navbar-brand fw-semibold d-flex align-items-center gap-2" href="index.html">
         <i class="bi bi-cloud-sun-fill"></i>
         <span>MENU</span>
-    </a>
+        </a>
+        <span class="navbar-text text-white small fw-semibold">Clima y Pronóstico por Hora</span>
     </div>
     </nav>
 
-    <main class="container py-3">
+    <main class="container py-4">
     <div class="row justify-content-center">
-        <div class="col-12 col-md-6">
+    <div class="col-12 col-lg-8">
 
-        <form id="form-buscar-clima" class="input-group shadow-sm mb-3">
-            <input type="text"id="input-ciudad" class="form-control border-0 py-2" placeholder="Busca un municipio o ciudad" required />
-            <button type="submit" class="btn btn-primary px-3 fw-semibold">
-            <i class="bi bi-search me-1"></i> Buscar
-            </button>
+        <form id="form-buscar-clima" class="input-group mb-3">
+        <span class="input-group-text border-secondary text-secondary" style="background-color: #303134;">
+            <i class="bi bi-search"></i>
+        </span>
+        <input type="text" id="input-ciudad" class="form-control border-secondary text-light" style="background-color: #303134;" placeholder="Busca un municipio o ciudad (ej. Tecámac, Monterrey...)" required/>
+        <button class="btn btn-primary px-3 fw-semibold" type="submit">Buscar</button>
+        <button type="button" id="btn-mi-ubicacion" class="btn btn-outline-secondary text-light" title="Usar mi ubicación GPS">
+            <i class="bi bi-geo-alt-fill text-danger"></i> GPS
+        </button>
         </form>
 
         <div id="alerta-clima" class="alert alert-warning small d-none" role="alert"></div>
 
-        <div class="d-flex justify-content-between align-items-center mb-2">
-        <span id="etiqueta-ubicacion" class="fw-semibold text-dark">
-            <i class="bi bi-geo-alt-fill text-danger me-1"></i>Tu ubicación
-        </span>
-            <button type="button" id="btn-mi-ubicacion" class="btn btn-link btn-sm text-decoration-none p-0">
-            Usar GPS
+        <div class="rounded-4 p-3 p-md-4 shadow-sm" style="background-color: #202124; border: 1px solid #3c4043;">
+
+        <div class="d-flex align-items-center gap-2 mb-3 small">
+            <i class="bi bi-geo-alt-fill text-secondary"></i>
+            <span id="clima-ciudad" class="fw-semibold text-light">Cargando ubicación...</span>
+            <span class="text-secondary">•</span>
+            <span id="etiqueta-ubicacion" class="text-info">Detectando GPS</span>
+        </div>
+
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
+            <div class="d-flex align-items-center gap-3">
+            <img id="clima-icono" src="https://openweathermap.org/img/wn/01d@2x.png" alt="Clima" width="64" height="64" class="d-none"/>
+            <div class="d-flex align-items-start">
+                <span id="clima-temp" class="display-3 fw-normal text-white lh-1">--</span>
+                <div class="ms-2 mt-1 fs-5">
+                <button type="button" id="btn-unidad-c" class="btn btn-link p-0 text-decoration-none fw-semibold text-white">°C</button>
+                    <span class="text-secondary mx-1">|</span>
+                    <button type="button" id="btn-unidad-f" class="btn btn-link p-0 text-decoration-none text-secondary">°F</button>
+                </div>
+                </div>
+
+            <div class="small text-secondary ms-2 lh-sm">
+                <div>Prob. de precipitaciones: <span id="clima-pop" class="text-light">0%</span></div>
+                <div>Humedad: <span id="clima-humedad" class="text-light">--%</span></div>
+                <div>Viento: <span id="clima-viento" class="text-light">-- km/h</span></div>
+            </div>
+            </div>
+
+            <div class="text-sm-end">
+                <div class="fs-4 fw-normal text-white lh-sm">Clima</div>
+                <div id="clima-dia-texto" class="text-secondary text-capitalize small">--</div>
+                <div id="clima-descripcion" class="text-secondary text-capitalize small">--</div>
+            </div>
+            </div>
+
+        <div class="d-flex gap-4 border-bottom border-secondary border-opacity-25 mb-3" id="tabs-grafica">
+            <button type="button" data-metrica="temp" class="btn btn-link px-0 pb-2 text-decoration-none text-white fw-semibold rounded-0 border-bottom border-3 border-warning">Temperatura
             </button>
+            <button type="button" data-metrica="pop" class="btn btn-link px-0 pb-2 text-decoration-none text-secondary rounded-0">Precipitaciones
+            </button>
+            <button type="button" data-metrica="wind" class="btn btn-link px-0 pb-2 text-decoration-none text-secondary rounded-0">Viento</button>
+            </div>
+
+            <div id="contenedor-grafica-horas" class="mb-3 overflow-x-auto">
+        </div>
+            <div id="contenedor-pronostico" class="row row-cols-4 row-cols-sm-7 g-2 mb-3">
         </div>
 
-        <div class="card shadow-sm border-0 mb-4">
-        <div class="card-body text-center">
-            <h4 id="clima-ciudad" class="fw-bold mb-0">--</h4>
-            <p id="clima-descripcion" class="text-muted text-capitalize mb-2">--</p>
+        <div class="pt-3 border-top border-secondary border-opacity-25">
+            <div class="row g-2 text-center small">
+            <div class="col-6 col-sm-3">
+                <div class="rounded-3 p-2" style="background-color: #303134;">
+                    <span class="text-secondary d-block">Sensación</span>
+                    <strong id="clima-sensacion" class="text-light">--°</strong>
+                </div>
+                </div>
+            <div class="col-6 col-sm-3">
+                <div class="rounded-3 p-2" style="background-color: #303134;">
+                    <span class="text-secondary d-block">Presión</span>
+                    <strong id="clima-presion" class="text-light">-- hPa</strong>
+                </div>
+                </div>
+            <div class="col-6 col-sm-3">
+                <div class="rounded-3 p-2" style="background-color: #303134;">
+                    <span class="text-secondary d-block">Amanecer / Atardecer</span>
+                    <strong class="text-light">
+                    <span id="clima-amanecer">--:--</span> / <span id="clima-atardecer">--:--</span>
+                    </strong>
+                </div>
+                </div>
+            <div class="col-6 col-sm-3">
+                <div class="rounded-3 p-2" style="background-color: #303134;">
+                    <span class="text-secondary d-block">Visibilidad</span>
+                    <strong id="clima-visibilidad" class="text-light">-- km</strong>
+                </div>
+                </div>
+            </div>
+            </div>
 
-            <div class="d-flex justify-content-center align-items-center gap-2 my-2">
-            <img id="clima-icono" src="" alt="Icono clima" width="64" height="64" class="d-none" />
-            <span id="clima-temp" class="display-4 fw-bold text-dark">--°C</span>
-            </div>
-
-            <div class="row g-2 mt-2">
-            <div class="col-6">
-                <div class="bg-light rounded p-2">
-                <div class="text-muted small"><i class="bi bi-thermometer-half text-primary"></i><br>Sensación</div>
-                <div id="clima-sensacion" class="fw-bold">--°C</div>
-                </div>
-                </div>
-            <div class="col-6">
-                <div class="bg-light rounded p-2">
-                <div class="text-muted small"><i class="bi bi-droplet-fill text-primary"></i><br>Humedad</div>
-                <div id="clima-humedad" class="fw-bold">--%</div>
-                </div>
-                </div>
-            <div class="col-6">
-                <div class="bg-light rounded p-2">
-                <div class="text-muted small"><i class="bi bi-wind text-primary"></i><br>Viento</div>
-                <div id="clima-viento" class="fw-bold">-- km/h</div>
-                </div>
-                </div>
-            <div class="col-6">
-                <div class="bg-light rounded p-2">
-                <div class="text-muted small"><i class="bi bi-speedometer2 text-primary"></i><br>Presión</div>
-                <div id="clima-presion" class="fw-bold">-- hPa</div>
-                </div>
-                </div>
-            <div class="col-6">
-                <div class="bg-light rounded p-2">
-                    <div class="text-muted small"><i class="bi bi-arrow-down-up text-primary"></i><br>Mín / Máx</div>
-                    <div id="clima-minmax" class="fw-bold">--° / --°</div>
-                </div>
-                </div>
-                <div class="col-6">
-                <div class="bg-light rounded p-2">
-                <div class="text-muted small"><i class="bi bi-sunrise text-primary"></i><br>Amanecer</div>
-                <div id="clima-amanecer" class="fw-bold">--:--</div>
-                </div>
-            </div>
-            <div class="col-6">
-                <div class="bg-light rounded p-2">
-                <div class="text-muted small"><i class="bi bi-sunset text-primary"></i><br>Atardecer</div>
-                <div id="clima-atardecer" class="fw-bold">--:--</div>
-                </div>
-            </div>
-            <div class="col-6">
-                <div class="bg-light rounded p-2">
-                <div class="text-muted small"><i class="bi bi-eye text-primary"></i><br>Visibilidad</div>
-                <div id="clima-visibilidad" class="fw-bold">-- km</div>
-                </div>
-            </div>
-            </div>
         </div>
         </div>
-
-        <h6 class="fw-bold mb-3">
-        <i class="bi bi-calendar3 me-2"></i>Próximos 7 días en tu ubicación
-        </h6>
-        <div id="contenedor-pronostico" class="row g-2 mb-4"></div>
-    </div>
     </div>
     </main>
 
