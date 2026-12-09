@@ -18,7 +18,7 @@ async function cargarUsuarios() {
     const respuesta = await fetch(`${API_URL}/users`);
     usuarios = await respuesta.json();
 
-    estadoUsuarios.textContent = "Tareas cargadas.";
+    estadoUsuarios.textContent = "Usuarios cargados.";
     renderizarUsuarios();
 
     if (usuarios.length > 0) {
@@ -122,8 +122,16 @@ async function cargarContenidoTab(tab) {
           ${datos
             .map(
               (album) => `
-              <li class="list-group-item px-0 text-capitalize">
-                <i class="bi bi-images text-primary me-2"></i>${album.title}
+              <li class="list-group-item px-0">
+                <div class="d-flex justify-content-between align-items-center gap-2">
+                  <span class="text-capitalize">
+                    <i class="bi bi-images text-primary me-2"></i>${album.title}
+                  </span>
+                  <button type="button" class="btn btn-outline-primary btn-sm text-nowrap" data-album-id="${album.id}">
+                    Ver fotos
+                  </button>
+                </div>
+                <div id="fotos-album-${album.id}" class="row g-2 mt-2 d-none"></div>
               </li>`
             )
             .join("")}
@@ -150,5 +158,65 @@ async function cargarContenidoTab(tab) {
     contenidoTab.innerHTML = `<div class="text-danger small">Error al cargar ${tab}.</div>`;
   }
 }
+
+// Cargar y mostrar las imágenes de un álbum al hacer clic en "Ver fotos"
+contenidoTab.addEventListener("click", async (e) => {
+  const btn = e.target.closest("button[data-album-id]");
+  if (!btn) return;
+
+  const albumId = btn.dataset.albumId;
+  const contenedorFotos = document.getElementById(`fotos-album-${albumId}`);
+
+  if (!contenedorFotos.classList.contains("d-none")) {
+    contenedorFotos.classList.add("d-none");
+    btn.textContent = "Ver fotos";
+    return;
+  }
+
+  if (contenedorFotos.dataset.cargado === "true") {
+    contenedorFotos.classList.remove("d-none");
+    btn.textContent = "Ocultar fotos";
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = "Cargando...";
+
+  try {
+    const res = await fetch(`${API_URL}/albums/${albumId}/photos`);
+    const fotos = await res.json();
+
+    contenedorFotos.innerHTML = fotos
+      .slice(0, 12) // Muestra las primeras 12 fotos de las 50 del álbum
+      .map((foto) => {
+        const colorHex = (foto.thumbnailUrl || "").split("/").pop() || "0d6efd";
+        const respaldoImg = `https://placehold.co/300x300/${colorHex}/ffffff?text=Foto+${foto.id}`;
+
+        return `
+          <div class="col-6 col-sm-4">
+            <div class="card h-100 border-0 bg-light">
+              <img src="${foto.thumbnailUrl}" class="card-img-top" alt="${foto.title}" loading="lazy"
+                onerror="this.onerror=null;this.src='${respaldoImg}';" />
+              <div class="card-body p-2">
+                <p class="card-text small text-muted text-truncate mb-0" title="${foto.title}">
+                  ${foto.title}
+                </p>
+              </div>
+            </div>
+          </div>`;
+      })
+      .join("");
+
+    contenedorFotos.dataset.cargado = "true";
+    contenedorFotos.classList.remove("d-none");
+    btn.textContent = "Ocultar fotos";
+  } catch (error) {
+    contenedorFotos.innerHTML = `<div class="col-12 text-danger small">Error al cargar las fotos.</div>`;
+    contenedorFotos.classList.remove("d-none");
+    btn.textContent = "Reintentar";
+  } finally {
+    btn.disabled = false;
+  }
+});
 
 document.addEventListener("DOMContentLoaded", cargarUsuarios);
